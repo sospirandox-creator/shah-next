@@ -4,6 +4,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import { services } from '@/services/container';
+import { MembersModal } from '@/components/MembersModal';
 import { 
   ArrowLeft, 
   Send, 
@@ -30,7 +31,8 @@ import { Message, Broadcast } from '@/domain/entities';
 export default function BroadcastChatPage() {
   const { user, profile } = useAuth();
   const { success: showSuccess, error: showError } = useToast();
-  const { id: channelId } = useParams();
+  const params = useParams();
+  const channelId = Array.isArray(params.id) ? params.id[0] : params.id;
   const [channel, setChannel] = useState<Broadcast | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
@@ -40,6 +42,8 @@ export default function BroadcastChatPage() {
   const [isEditing, setIsEditing] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [showMembersModal, setShowMembersModal] = useState(false);
+  const [members, setMembers] = useState<Array<{ uid: string; name: string; photoURL?: string; jgId: string; status?: string }>>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -74,6 +78,37 @@ export default function BroadcastChatPage() {
       clearTimeout(timeout);
     };
   }, [channelId, user]);
+
+  useEffect(() => {
+    let active = true;
+    const loadMembers = async () => {
+      if (!channel?.members) {
+        setMembers([]);
+        return;
+      }
+
+      const memberIds = Object.keys(channel.members);
+      const loaded = await Promise.all(memberIds.map(async (uid) => {
+        const userProfile = await services.user.getUserProfile(uid);
+        return {
+          uid,
+          name: userProfile?.name || 'Unknown',
+          photoURL: userProfile?.photoURL || undefined,
+          jgId: userProfile?.jgId || uid,
+          status: userProfile?.status || 'offline'
+        };
+      }));
+
+      if (active) {
+        setMembers(loaded);
+      }
+    };
+
+    loadMembers();
+    return () => {
+      active = false;
+    };
+  }, [channel?.members]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -154,7 +189,6 @@ export default function BroadcastChatPage() {
   const isAdmin = channel?.members?.[user?.uid || '']?.role === 'admin';
   const canSend = isAdmin || (channel?.isOfficial && profile?.banned === false); // Simplified for demo
   const [showEditModal, setShowEditModal] = useState(false);
-  const [showMembersModal, setShowMembersModal] = useState(false);
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [isInitialized, setIsInitialized] = useState(false);
@@ -299,15 +333,17 @@ export default function BroadcastChatPage() {
                   </button>
                 )}
                 {!channel?.isOfficial && (
-                  <button className="w-full flex items-center gap-3 p-4 hover:bg-red-500/10 text-red-500 transition-all text-sm font-semibold">
+                  <button 
+                    onClick={async () => {
+                      if (confirm('Leave this broadcast channel?')) {
+                        await services.broadcast.leaveChannel(channelId as string, user!.uid);
+                        router.push('/broadcast');
+                      }
+                    }}
+                    className="w-full flex items-center gap-3 p-4 hover:bg-red-500/10 text-red-500 transition-all text-sm font-semibold"
+                  >
                     <LogOut size={18} />
                     Leave Channel
-                  </button>
-                )}
-                {isAdmin && (
-                  <button className="w-full flex items-center gap-3 p-4 hover:bg-red-500/10 text-red-500 transition-all text-sm font-semibold">
-                    <Trash2 size={18} />
-                    Delete Channel
                   </button>
                 )}
               </div>
@@ -453,6 +489,15 @@ export default function BroadcastChatPage() {
           <p className="text-xs font-black text-[#444] uppercase tracking-[0.3em]">Only admins can send messages</p>
         </div>
       )}
+
+      <MembersModal
+        isOpen={showMembersModal}
+        onClose={() => setShowMembersModal(false)}
+        entityId={channelId || ''}
+        type="broadcast"
+        isAdmin={isAdmin}
+        members={members}
+      />
 
       {/* Menu Overlay */}
       {selectedMessage && (

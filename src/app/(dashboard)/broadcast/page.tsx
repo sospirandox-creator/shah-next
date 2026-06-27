@@ -4,7 +4,8 @@ import React, { useEffect, useState } from 'react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { useAuth } from '@/hooks/useAuth';
 import { services } from '@/services/container';
-import { Radio, Search, Plus, User, ShieldCheck } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Radio, Search, Plus, User, ShieldCheck, Link as LinkIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Broadcast } from '@/domain/entities';
 
@@ -14,6 +15,10 @@ export default function BroadcastListPage() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showJoinModal, setShowJoinModal] = useState(false);
+  const [joinInput, setJoinInput] = useState('');
+  const [joinError, setJoinError] = useState('');
+  const router = useRouter();
   
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
@@ -38,6 +43,15 @@ export default function BroadcastListPage() {
     };
   }, [user]);
 
+  const parseJoinValue = (value: string) => {
+    const trimmed = value.trim();
+    if (!trimmed) return '';
+    const urlMatch = trimmed.match(/broadcast\/join\/([^\/?#]+)/i);
+    if (urlMatch) return urlMatch[1];
+    const codeMatch = trimmed.match(/([^\/?#]+)$/);
+    return codeMatch ? codeMatch[1] : trimmed;
+  };
+
   const handleCreate = async () => {
     if (!name.trim() || !user) return;
     try {
@@ -55,6 +69,18 @@ export default function BroadcastListPage() {
     }
   };
 
+  const handleJoinChannel = () => {
+    const code = parseJoinValue(joinInput);
+    if (!code) {
+      setJoinError('Please enter a valid broadcast link or code.');
+      return;
+    }
+    setJoinError('');
+    setShowJoinModal(false);
+    setJoinInput('');
+    router.push(`/broadcast/join/${encodeURIComponent(code)}?from=list`);
+  };
+
   const filtered = channels.filter(c => 
     c.name.toLowerCase().includes(search.toLowerCase())
   );
@@ -70,12 +96,21 @@ export default function BroadcastListPage() {
             </h1>
             <p className="text-[#666] text-xs font-bold uppercase tracking-widest mt-1">Official announcements & updates</p>
           </div>
-          <button 
-            onClick={() => setShowCreateModal(true)}
-            className="w-12 h-12 bg-[#1a1a1a] hover:bg-[#272727] text-[#6366f1] rounded-2xl flex items-center justify-center border border-[#1f1f1f] transition-all shadow-lg active:scale-95"
-          >
-            <Plus size={24} />
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setShowJoinModal(true)}
+              className="h-12 px-5 bg-[#1a1a1a] hover:bg-[#272727] text-[#a5b4fc] rounded-2xl flex items-center justify-center gap-2 border border-[#1f1f1f] transition-all shadow-lg active:scale-95"
+            >
+              <LinkIcon size={18} />
+              <span className="text-xs font-black uppercase tracking-[0.2em]">Join</span>
+            </button>
+            <button 
+              onClick={() => setShowCreateModal(true)}
+              className="w-12 h-12 bg-[#1a1a1a] hover:bg-[#272727] text-[#6366f1] rounded-2xl flex items-center justify-center border border-[#1f1f1f] transition-all shadow-lg active:scale-95"
+            >
+              <Plus size={24} />
+            </button>
+          </div>
         </div>
 
         <div className="bg-[#0a0a0a] rounded-3xl border border-[#1f1f1f] overflow-hidden">
@@ -146,6 +181,49 @@ export default function BroadcastListPage() {
           </div>
         </div>
       </div>
+
+      {/* Join Modal */}
+      {showJoinModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/95 backdrop-blur-xl animate-in fade-in duration-500">
+          <div className="w-full max-w-lg bg-[#0a0a0a] rounded-[2.5rem] border border-[#1f1f1f] overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300">
+            <div className="p-8 border-b border-[#1f1f1f] flex items-center justify-between bg-[#111]/50">
+              <h2 className="text-xl font-black text-white uppercase tracking-[0.1em]">Join Broadcast</h2>
+              <button onClick={() => setShowJoinModal(false)} className="text-[#444] hover:text-white transition-colors text-3xl font-light">×</button>
+            </div>
+            <div className="p-10 space-y-6">
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-[#666] uppercase tracking-[0.3em] ml-1">Broadcast URL or Code</label>
+                <input
+                  type="text"
+                  value={joinInput}
+                  onChange={(e) => setJoinInput(e.target.value)}
+                  placeholder="Paste link or channel code"
+                  className="w-full bg-[#111] border border-[#1f1f1f] rounded-2xl py-4 px-6 text-sm text-white outline-none focus:border-[#6366f1] transition-all font-bold"
+                />
+              </div>
+              {joinError && (
+                <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-300">
+                  {joinError}
+                </div>
+              )}
+            </div>
+            <div className="p-8 bg-[#0f0f0f] border-t border-[#1f1f1f] flex justify-end gap-6">
+              <button 
+                onClick={() => setShowJoinModal(false)}
+                className="px-8 py-3 text-[10px] font-black text-[#666] hover:text-white transition-colors uppercase tracking-[0.3em]"
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={handleJoinChannel}
+                className="px-10 py-4 bg-[#6366f1] hover:bg-[#4f46e5] text-white text-[10px] font-black rounded-full transition-all shadow-2xl shadow-[#6366f1]/20 uppercase tracking-[0.3em]"
+              >
+                Join
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Create Modal */}
       {showCreateModal && (

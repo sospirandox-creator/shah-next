@@ -53,31 +53,137 @@ export class FirebaseChatService implements IChatService {
 
     // Mention Detection & Notification
     if (msgData.text && msgData.text.includes('@')) {
-      const mentions = msgData.text.match(/@(\w+)/g);
+      const mentions = msgData.text.match(/@([a-zA-Z0-9_]+)/g);
+      const processed: Record<string, boolean> = {};
+
       if (mentions) {
-        for (const mention of mentions) {
-          const handle = mention.slice(1);
-          const usersRef = ref(db, 'users');
-          const q = query(usersRef, orderByChild('handle'), equalTo(handle));
-          const snapshot = await get(q);
-          
-          if (snapshot.exists()) {
-            const usersObj = snapshot.val();
-            const mentionedUid = Object.keys(usersObj)[0];
-            if (mentionedUid !== message.sender) {
-              const notifRef = push(ref(db, `notifications/${mentionedUid}`));
+        if (roomId.startsWith('group_')) {
+          const groupId = roomId.replace('group_', '');
+          const groupSnap = await get(ref(db, `groups/${groupId}/members`));
+          const groupMembers = groupSnap.exists() ? Object.keys(groupSnap.val()) : [];
+
+          if (mentions.some((mention) => mention.toLowerCase() === '@everyone')) {
+            for (const memberUid of groupMembers) {
+              if (memberUid === message.sender) continue;
+              const notifRef = push(ref(db, `notifications/${memberUid}`));
               await set(notifRef, {
                 type: 'mention',
-                title: 'New Mention',
-                message: `${message.senderName || 'Someone'} mentioned you: "${msgData.text.substring(0, 50)}${msgData.text.length > 50 ? '...' : ''}"`,
+                title: 'Group Notification',
+                message: `${message.senderName || 'Someone'} mentioned everyone in group: "${msgData.text.substring(0, 50)}${msgData.text.length > 50 ? '...' : ''}"`,
                 timestamp: Date.now(),
                 read: false,
-                link: isPrivate ? `/chat/${message.sender}` : (roomId.startsWith('group_') ? `/group/${roomId.replace('group_', '')}` : `/broadcast/${roomId.replace('broadcast_', '')}`),
+                link: `/group/${groupId}`,
                 sender: {
                   name: message.senderName || 'Someone',
                   photoURL: ''
                 }
               });
+            }
+          }
+
+          for (const mention of mentions) {
+            const handle = mention.slice(1);
+            if (handle.toLowerCase() === 'everyone') continue;
+            const usersRef = ref(db, 'users');
+            const q = query(usersRef, orderByChild('handle'), equalTo(handle));
+            const snapshot = await get(q);
+            if (snapshot.exists()) {
+              const usersObj = snapshot.val();
+              const mentionedUid = Object.keys(usersObj)[0];
+              if (mentionedUid !== message.sender && groupMembers.includes(mentionedUid) && !processed[mentionedUid]) {
+                processed[mentionedUid] = true;
+                const notifRef = push(ref(db, `notifications/${mentionedUid}`));
+                await set(notifRef, {
+                  type: 'mention',
+                  title: 'New Mention',
+                  message: `${message.senderName || 'Someone'} mentioned you: "${msgData.text.substring(0, 50)}${msgData.text.length > 50 ? '...' : ''}"`,
+                  timestamp: Date.now(),
+                  read: false,
+                  link: `/group/${groupId}`,
+                  sender: {
+                    name: message.senderName || 'Someone',
+                    photoURL: ''
+                  }
+                });
+              }
+            }
+          }
+        } else if (roomId.startsWith('broadcast_')) {
+          const channelId = roomId.replace('broadcast_', '');
+          const channelSnap = await get(ref(db, `broadcasts/${channelId}/members`));
+          const channelMembers = channelSnap.exists() ? Object.keys(channelSnap.val()) : [];
+
+          if (mentions.some((mention) => mention.toLowerCase() === '@everyone')) {
+            for (const memberUid of channelMembers) {
+              if (memberUid === message.sender) continue;
+              const notifRef = push(ref(db, `notifications/${memberUid}`));
+              await set(notifRef, {
+                type: 'mention',
+                title: 'Broadcast Notification',
+                message: `${message.senderName || 'Someone'} mentioned everyone in broadcast: "${msgData.text.substring(0, 50)}${msgData.text.length > 50 ? '...' : ''}"`,
+                timestamp: Date.now(),
+                read: false,
+                link: `/broadcast/${channelId}`,
+                sender: {
+                  name: message.senderName || 'Someone',
+                  photoURL: ''
+                }
+              });
+            }
+          }
+
+          for (const mention of mentions) {
+            const handle = mention.slice(1);
+            if (handle.toLowerCase() === 'everyone') continue;
+            const usersRef = ref(db, 'users');
+            const q = query(usersRef, orderByChild('handle'), equalTo(handle));
+            const snapshot = await get(q);
+            if (snapshot.exists()) {
+              const usersObj = snapshot.val();
+              const mentionedUid = Object.keys(usersObj)[0];
+              if (mentionedUid !== message.sender && channelMembers.includes(mentionedUid) && !processed[mentionedUid]) {
+                processed[mentionedUid] = true;
+                const notifRef = push(ref(db, `notifications/${mentionedUid}`));
+                await set(notifRef, {
+                  type: 'mention',
+                  title: 'New Mention',
+                  message: `${message.senderName || 'Someone'} mentioned you: "${msgData.text.substring(0, 50)}${msgData.text.length > 50 ? '...' : ''}"`,
+                  timestamp: Date.now(),
+                  read: false,
+                  link: `/broadcast/${channelId}`,
+                  sender: {
+                    name: message.senderName || 'Someone',
+                    photoURL: ''
+                  }
+                });
+              }
+            }
+          }
+        } else {
+          for (const mention of mentions) {
+            const handle = mention.slice(1);
+            const usersRef = ref(db, 'users');
+            const q = query(usersRef, orderByChild('handle'), equalTo(handle));
+            const snapshot = await get(q);
+            if (snapshot.exists()) {
+              const usersObj = snapshot.val();
+              const mentionedUid = Object.keys(usersObj)[0];
+              if (mentionedUid !== message.sender && !processed[mentionedUid]) {
+                processed[mentionedUid] = true;
+                const notifRef = push(ref(db, `notifications/${mentionedUid}`));
+                await set(notifRef, {
+                  type: 'mention',
+                  title: 'New Mention',
+                  message: `${message.senderName || 'Someone'} mentioned you: "${msgData.text.substring(0, 50)}${msgData.text.length > 50 ? '...' : ''}"`,
+                  timestamp: Date.now(),
+                  read: false,
+                  link: isPrivate ? `/chat/${message.sender}` : `/chat/${message.receiver}`,
+                  sender: {
+                    name: message.senderName || 'Someone',
+                    photoURL: ''
+                  }
+                });
+              }
             }
           }
         }

@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { services } from '@/services/container';
 import { useToast } from '@/hooks/useToast';
 import Image from 'next/image';
-import { X, MoreVertical, LogOut } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { X, LogOut, MoreVertical } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface Member {
@@ -19,7 +20,8 @@ interface Member {
 interface MembersModalProps {
   isOpen: boolean;
   onClose: () => void;
-  groupId: string;
+  entityId: string;
+  type: 'group' | 'broadcast';
   isAdmin: boolean;
   members: Member[];
   onMemberRemoved?: () => void;
@@ -28,13 +30,15 @@ interface MembersModalProps {
 export const MembersModal: React.FC<MembersModalProps> = ({
   isOpen,
   onClose,
-  groupId,
+  entityId,
+  type,
   isAdmin,
   members,
   onMemberRemoved,
 }) => {
   const { user } = useAuth();
   const { success: showSuccess, error: showError } = useToast();
+  const router = useRouter();
   const [selectedMember, setSelectedMember] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
@@ -42,8 +46,12 @@ export const MembersModal: React.FC<MembersModalProps> = ({
     if (!user) return;
 
     try {
-      await services.group.leaveGroup(groupId, memberUid);
-      showSuccess('Member removed from group');
+      if (type === 'group') {
+        await services.group.leaveGroup(entityId, memberUid);
+      } else {
+        await services.broadcast.leaveChannel(entityId, memberUid);
+      }
+      showSuccess('Member removed successfully');
       setSelectedMember(null);
       onMemberRemoved?.();
     } catch (err) {
@@ -94,7 +102,10 @@ export const MembersModal: React.FC<MembersModalProps> = ({
                   key={member.uid}
                   className="flex items-center justify-between p-3 bg-[#111111] hover:bg-[#1a1a1a] rounded-lg transition-all relative group"
                 >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer" onClick={() => {
+                      router.push(`/profile/${member.jgId}`);
+                      onClose();
+                    }}>
                     <div className="w-10 h-10 rounded-full bg-[#6366f1] flex items-center justify-center font-semibold text-white shrink-0 overflow-hidden border border-[#1f1f1f]">
                       {member.photoURL ? (
                         <Image
@@ -139,7 +150,7 @@ export const MembersModal: React.FC<MembersModalProps> = ({
                         className="w-full px-4 py-2 text-red-300 hover:bg-[#1f1f1f] text-sm font-semibold flex items-center gap-2 transition-all"
                       >
                         <LogOut size={14} />
-                        Kick
+                        {type === 'group' ? 'Remove from Group' : 'Remove from Broadcast'}
                       </button>
                     </div>
                   )}

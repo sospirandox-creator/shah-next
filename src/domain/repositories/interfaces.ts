@@ -47,10 +47,12 @@ export interface IGroupService {
 export interface IBroadcastService {
   createChannel(channel: Partial<Broadcast>, creatorUid: string): Promise<string>;
   getChannel(channelId: string): Promise<Broadcast | null>;
+  getChannelByInviteCode(inviteCode: string): Promise<Broadcast | null>;
+  joinChannel(channelId: string, uid: string): Promise<void>;
+  joinChannelByInviteCode(inviteCode: string, uid: string): Promise<string>;
+  leaveChannel(channelId: string, uid: string): Promise<void>;
   updateChannel(channelId: string, updates: Partial<Broadcast>): Promise<void>;
   deleteChannel(channelId: string): Promise<void>;
-  joinChannel(channelId: string, uid: string): Promise<void>;
-  leaveChannel(channelId: string, uid: string): Promise<void>;
   sendMessage(channelId: string, message: Partial<Message>): Promise<void>;
   listenChannels(uid: string, callback: (channels: Broadcast[]) => void): () => void;
 }
