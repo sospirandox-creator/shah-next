@@ -15,15 +15,26 @@ import { IBroadcastService } from '../../domain/repositories/interfaces';
 import { Broadcast, Message } from '../../domain/entities';
 
 export class FirebaseBroadcastService implements IBroadcastService {
+  private generateInviteCode(length: number = 8): string {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let result = '';
+    for (let i = 0; i < length; i++) {
+      result += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return result;
+  }
+
   async createChannel(channel: Partial<Broadcast>, creatorUid: string): Promise<string> {
     const channelRef = push(ref(db, 'broadcasts'));
     const channelId = channelRef.key!;
+    const inviteCode = this.generateInviteCode();
     
     const channelData: Broadcast = {
       ...channel as Broadcast,
       id: channelId,
       createdBy: creatorUid,
       createdAt: serverTimestamp(),
+      inviteCode,
       members: {
         [creatorUid]: { role: 'admin', joinedAt: serverTimestamp() }
       }
@@ -38,6 +49,25 @@ export class FirebaseBroadcastService implements IBroadcastService {
   async getChannel(channelId: string): Promise<Broadcast | null> {
     const snap = await get(ref(db, `broadcasts/${channelId}`));
     return snap.exists() ? (snap.val() as Broadcast) : null;
+  }
+
+  async getChannelByInviteCode(inviteCode: string): Promise<Broadcast | null> {
+    const broadcastsRef = ref(db, 'broadcasts');
+    const q = query(broadcastsRef, orderByChild('inviteCode'), equalTo(inviteCode));
+    const snap = await get(q);
+    
+    if (snap.exists()) {
+      const data = snap.val();
+      const channelId = Object.keys(data)[0];
+      return { ...data[channelId], id: channelId } as Broadcast;
+    }
+    return null;
+  }
+
+  async regenerateInviteCode(channelId: string): Promise<string> {
+    const newCode = this.generateInviteCode();
+    await update(ref(db, `broadcasts/${channelId}`), { inviteCode: newCode });
+    return newCode;
   }
 
   async updateChannel(channelId: string, updates: Partial<Broadcast>): Promise<void> {
@@ -63,6 +93,14 @@ export class FirebaseBroadcastService implements IBroadcastService {
       joinedAt: serverTimestamp()
     });
     await set(ref(db, `userBroadcasts/${uid}/${channelId}`), true);
+  }
+
+  async joinChannelByInviteCode(inviteCode: string, uid: string): Promise<string> {
+    const channel = await this.getChannelByInviteCode(inviteCode);
+    if (!channel) throw new Error('Invalid invite code');
+    
+    await this.joinChannel(channel.id!, uid);
+    return channel.id!;
   }
 
   async leaveChannel(channelId: string, uid: string): Promise<void> {

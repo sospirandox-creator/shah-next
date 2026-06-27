@@ -19,16 +19,32 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (!loading && !user) {
       router.push('/login');
     }
+  }, [user, loading, router]);
 
-    // Apply global theme
-    const savedTheme = localStorage.getItem('shah-theme') || 'Dark';
-    document.documentElement.classList.remove('light-theme', 'cosmic-theme');
-    if (savedTheme === 'Light') document.documentElement.classList.add('light-theme');
-    if (savedTheme === 'Cosmic') document.documentElement.classList.add('cosmic-theme');
+  useEffect(() => {
+    // Apply theme after component mounts to avoid hydration issues
+    const applyTheme = () => {
+      const html = document.documentElement;
+      const savedTheme = localStorage.getItem('shah-theme') || 'Dark';
+      
+      // Remove all theme classes first
+      html.classList.remove('light-theme', 'cosmic-theme');
+      
+      // Apply the selected theme
+      if (savedTheme === 'Light') {
+        html.classList.add('light-theme');
+      } else if (savedTheme === 'Cosmic') {
+        html.classList.add('cosmic-theme');
+      }
+    };
 
-    // Apply accessibility
+    applyTheme();
+
+    // Apply accessibility settings
     const scale = localStorage.getItem('shah-text-scale');
-    if (scale) document.documentElement.style.fontSize = `${(Number(scale) / 100) * 16}px`;
+    if (scale) {
+      document.documentElement.style.fontSize = `${(Number(scale) / 100) * 16}px`;
+    }
     
     if (localStorage.getItem('shah-high-contrast') === 'true') {
       document.documentElement.classList.add('high-contrast');
@@ -42,7 +58,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     } else {
       document.documentElement.classList.remove('streamer-mode');
     }
-  }, [user, loading, router]);
+
+    // Listen for storage changes (theme changes in other tabs)
+    const handleStorageChange = () => {
+      applyTheme();
+    };
+    
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
 
   if (loading || !user) {
     return (

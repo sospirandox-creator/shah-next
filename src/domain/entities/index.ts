@@ -96,6 +96,7 @@ export interface Broadcast {
   createdBy: string;
   createdAt: number | any;
   isOfficial: boolean;
+  inviteCode?: string;
   members: Record<string, BroadcastMember>;
   messages?: Record<string, BroadcastMessage>;
   invites?: Record<string, BroadcastInvite>;

@@ -5,6 +5,8 @@ import { FirebaseGroupService } from '../infrastructure/firebase/GroupService';
 import { FirebaseBroadcastService } from '../infrastructure/firebase/BroadcastService';
 import { FirebaseStoryService } from '../infrastructure/firebase/StoryService';
 import { FirebaseUploadService } from '../infrastructure/firebase/UploadService';
+import { FirebaseNotificationService } from '../infrastructure/firebase/NotificationService';
+import { FirebaseAdminService } from '../infrastructure/firebase/AdminService';
 import { 
   IAuthService, 
   IUserService, 
@@ -23,6 +25,8 @@ class ServiceContainer {
   public broadcast: IBroadcastService;
   public story: IStoryService;
   public upload: IUploadService;
+  public notification: FirebaseNotificationService;
+  public admin: FirebaseAdminService;
 
   constructor() {
     this.auth = new FirebaseAuthService();
@@ -32,6 +36,8 @@ class ServiceContainer {
     this.broadcast = new FirebaseBroadcastService();
     this.story = new FirebaseStoryService();
     this.upload = new FirebaseUploadService();
+    this.notification = new FirebaseNotificationService();
+    this.admin = new FirebaseAdminService();
   }
 }
 

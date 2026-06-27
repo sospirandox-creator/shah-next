@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/useToast';
 import { services } from '@/services/container';
 import { 
   ArrowLeft, 
@@ -28,6 +29,7 @@ import { Message, User } from '@/domain/entities';
 
 export default function PrivateChatPage() {
   const { user, profile } = useAuth();
+  const { error: showError, success: showSuccess, warning: showWarning } = useToast();
   const { uid: friendUid } = useParams();
   const [friend, setFriend] = useState<User | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -101,7 +103,7 @@ export default function PrivateChatPage() {
     if ((!inputText.trim() && !imageUrl) || !user) return;
 
     if (isBlocked || hasBlocked) {
-      alert('Communication is restricted.');
+      showWarning('Communication is restricted.');
       return;
     }
 
@@ -118,8 +120,9 @@ export default function PrivateChatPage() {
     setReplyTo(null);
     try {
       await services.chat.sendMessage(roomId, msgData);
+      showSuccess('Message sent successfully!');
     } catch (err: any) {
-      alert(err.message);
+      showError(err.message || 'Failed to send message');
     }
   };
 
@@ -133,7 +136,7 @@ export default function PrivateChatPage() {
       await handleSend(url);
     } catch (err) {
       console.error('Upload error:', err);
-      alert('Failed to upload image.');
+      showError('Failed to upload image.');
     } finally {
       setLoading(false);
     }
@@ -185,7 +188,7 @@ export default function PrivateChatPage() {
     await services.chat.sendMessage(targetRoomId, msgData);
     setShowForwardModal(false);
     setSelectedMessage(null);
-    alert('Message forwarded!');
+    showSuccess('Message forwarded!');
   };
 
   const [showForwardModal, setShowForwardModal] = useState(false);
@@ -273,6 +276,16 @@ export default function PrivateChatPage() {
               >
                 <Ban size={18} />
                 {hasBlocked ? 'Unblock User' : 'Block User'}
+              </button>
+              <button 
+                onClick={() => {
+                  router.push(`/report?reportedUid=${friend?.uid}&reportedName=${encodeURIComponent(friend?.name || 'User')}`);
+                  setShowDropdown(false);
+                }}
+                className="w-full flex items-center gap-3 p-4 hover:bg-[#111] transition-all text-sm font-semibold text-red-500"
+              >
+                <Flag size={18} />
+                Report User
               </button>
               <button 
                 onClick={() => setShowDropdown(false)}
@@ -379,7 +392,10 @@ export default function PrivateChatPage() {
             <div className="w-16 h-16 bg-[#111] rounded-full flex items-center justify-center border border-[#1f1f1f]">
               <MessageSquare className="opacity-20" size={32} />
             </div>
-            <p className="text-sm font-medium">No messages yet. Say hello!</p>
+            <div className="text-center space-y-1">
+              <p className="text-sm font-bold text-[#6366f1] uppercase tracking-widest">Start Chatting!</p>
+              <p className="text-xs text-[#888] font-medium">Begin your conversation with {friend?.name}</p>
+            </div>
           </div>
         )}
         <div ref={messagesEndRef} />

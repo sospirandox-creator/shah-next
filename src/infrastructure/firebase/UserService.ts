@@ -99,4 +99,18 @@ export class FirebaseUserService implements IUserService {
       }
     });
   }
+
+  async reportUser(reportedUid: string, reporterUid: string, reason: string, reportType: string): Promise<void> {
+    const reportRef = push(ref(db, 'reports'));
+    const { serverTimestamp } = await import('firebase/database');
+    await set(reportRef, {
+      reportedUid,
+      reporterUid,
+      reason,
+      reportType, // 'user_harassment', 'user_spam', 'user_inappropriate', etc.
+      timestamp: serverTimestamp(),
+      status: 'pending'
+    });
+  }
 }
+

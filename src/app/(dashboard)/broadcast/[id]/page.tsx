@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/useToast';
 import { services } from '@/services/container';
 import { 
   ArrowLeft, 
@@ -28,6 +29,7 @@ import { Message, Broadcast } from '@/domain/entities';
 
 export default function BroadcastChatPage() {
   const { user, profile } = useAuth();
+  const { success: showSuccess, error: showError } = useToast();
   const { id: channelId } = useParams();
   const [channel, setChannel] = useState<Broadcast | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -130,7 +132,7 @@ export default function BroadcastChatPage() {
     await services.chat.sendMessage(targetRoomId, msgData);
     setShowForwardModal(false);
     setSelectedMessage(null);
-    alert('Message forwarded!');
+    showSuccess('Message forwarded!');
   };
 
   const [showForwardModal, setShowForwardModal] = useState(false);
@@ -207,9 +209,10 @@ export default function BroadcastChatPage() {
         senderName: profile?.name || user.displayName || 'User',
       };
       await services.broadcast.sendMessage(channelId as string, msgData);
+      showSuccess('Image uploaded successfully!');
     } catch (err) {
       console.error('Upload error:', err);
-      alert('Failed to upload image.');
+      showError('Failed to upload image.');
     } finally {
       setLoading(false);
     }
@@ -272,7 +275,7 @@ export default function BroadcastChatPage() {
                   Members
                 </button>
                 <button 
-                  onClick={() => { navigator.clipboard.writeText(window.location.href); alert('Invite link copied!'); setShowDropdown(false); }}
+                  onClick={() => { navigator.clipboard.writeText(window.location.href); showSuccess('Invite link copied!'); setShowDropdown(false); }}
                   className="w-full flex items-center gap-3 p-4 hover:bg-[#2a2a2a] transition-all text-sm font-semibold"
                 >
                   <LinkIcon size={18} className="text-[#6366f1]" />

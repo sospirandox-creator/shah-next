@@ -40,6 +40,11 @@ body {
   --foreground-rgb: 20, 20, 20;
   --background-start-rgb: 245, 245, 245;
   --background-end-rgb: 245, 245, 245;
+  color-scheme: light;
+}
+
+.light-theme * {
+  color-scheme: light;
 }
 
 .light-theme body {
@@ -47,48 +52,116 @@ body {
   color: #111827;
 }
 
+/* Background colors mapping */
 .light-theme .bg-\[\#0a0a0a\],
 .light-theme .bg-\[\#0c0c0c\],
-.light-theme .bg-\[\#0d0d0d\] {
-  background: #ffffff;
+.light-theme .bg-\[\#0d0d0d\],
+.light-theme .bg-\[\#050514\],
+.light-theme .bg-\[\#05051a\],
+.light-theme .bg-black {
+  background: #ffffff !important;
 }
 
+.light-theme .bg-\[\#0f0f0f\],
 .light-theme .bg-\[\#111\],
 .light-theme .bg-\[\#18181b\],
 .light-theme .bg-\[\#111111\],
-.light-theme .bg-\[\#1a1a1a\] {
-  background: #f3f4f6;
+.light-theme .bg-\[\#1a1a1a\],
+.light-theme .bg-\[\#141414\],
+.light-theme .bg-\[\#121212\],
+.light-theme .bg-\[\#0a0a0a\]\/\[0\.5\],
+.light-theme .bg-\[\#0f0f0f\]\/\[0\.95\] {
+  background: #f3f4f6 !important;
 }
 
-.light-theme .border-\[\#1f1f1f\],
-.light-theme .border-\[\#334155\],
-.light-theme .border-x,
-.light-theme .border-b,
-.light-theme .border-t {
-  border-color: #e5e7eb;
+.light-theme .bg-\[\#1f1f1f\],
+.light-theme .bg-\[\#1f1f1f\]\/\[0\.5\],
+.light-theme .bg-\[\#1f1f1f\]\/\[0\.8\] {
+  background: #e5e7eb !important;
 }
 
+/* Text colors mapping */
 .light-theme .text-white,
 .light-theme .text-\[\#e0e0e0\],
-.light-theme .text-\[\#e0e0e0\] {
-  color: #111827;
+.light-theme .text-\[\#ffffff\],
+.light-theme .text-\[\#f5f5f5\] {
+  color: #111827 !important;
 }
 
 .light-theme .text-\[\#888\],
 .light-theme .text-\[\#666\],
 .light-theme .text-\[\#444\],
-.light-theme .text-\[\#888888\] {
-  color: #4b5563;
+.light-theme .text-\[\#888888\],
+.light-theme .text-\[\#666666\] {
+  color: #4b5563 !important;
 }
 
+.light-theme .text-\[\#6366f1\] {
+  color: #4f46e5 !important;
+}
+
+/* Border colors */
+.light-theme .border-\[\#1f1f1f\],
+.light-theme .border-\[\#334155\],
+.light-theme .border-\[\#1f1f1f\]\/\[0\.5\] {
+  border-color: #e5e7eb !important;
+}
+
+/* Hover states */
 .light-theme .hover\:bg-\[\#1f1f1f\]:hover,
 .light-theme .hover\:bg-\[\#111\]:hover,
-.light-theme .hover\:bg-\[\#1a1a1a\]:hover {
-  background-color: #e5e7eb;
+.light-theme .hover\:bg-\[\#1a1a1a\]:hover,
+.light-theme .hover\:bg-\[\#111111\]:hover,
+.light-theme .hover\:bg-\[\#141414\]:hover {
+  background-color: #e5e7eb !important;
 }
 
+.light-theme .hover\:text-white:hover {
+  color: #111827 !important;
+}
+
+/* Modal and overlay backgrounds */
 .light-theme .bg-black\/80 {
-  background-color: rgba(255, 255, 255, 0.9);
+  background-color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.light-theme .bg-black\/60 {
+  background-color: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* Placeholder text */
+.light-theme ::placeholder {
+  color: #9ca3af !important;
+}
+
+.light-theme .placeholder-\[\#666\] {
+  color: #9ca3af !important;
+}
+
+/* Focus states */
+.light-theme .focus\:border-\[\#6366f1\]:focus {
+  border-color: #4f46e5 !important;
+}
+
+/* Additional element specific overrides */
+.light-theme input,
+.light-theme textarea,
+.light-theme select {
+  background-color: #f3f4f6 !important;
+  color: #111827 !important;
+  border-color: #e5e7eb !important;
+}
+
+.light-theme input:focus,
+.light-theme textarea:focus,
+.light-theme select:focus {
+  background-color: #ffffff !important;
+  border-color: #4f46e5 !important;
+}
+
+/* Shadow colors */
+.light-theme .shadow-\[\#6366f1\]\/\[0\.2\] {
+  --tw-shadow-color: rgba(79, 70, 229, 0.1) !important;
 }
 
 .high-contrast {
@@ -173,4 +246,19 @@ body {
 
 .animate-fade-in {
   animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 0.3s ease-out;
 }

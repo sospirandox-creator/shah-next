@@ -121,8 +121,8 @@ export const TopBar: React.FC = () => {
         {showDropdown && (
           <>
             <div className="fixed inset-0 z-40" onClick={() => setShowDropdown(false)} />
-            <div className="absolute top-[calc(100%+12px)] right-0 w-[300px] bg-[#0a0a0a] border border-[#1f1f1f] rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-              <div className="p-4 bg-[#111111] border-b border-[#1f1f1f]">
+            <div className="absolute top-[calc(100%+12px)] right-0 w-[300px] bg-[#0a0a0a] border border-[#1f1f1f] rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-[80vh] md:max-h-auto flex flex-col">
+              <div className="p-4 bg-[#111111] border-b border-[#1f1f1f] shrink-0">
                 <div className="flex gap-4 mb-4">
                   <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#6366f1] to-[#7c3aed] flex items-center justify-center font-bold text-lg text-white overflow-hidden relative shadow-lg">
                     {profile?.photoURL ? (
@@ -164,7 +164,7 @@ export const TopBar: React.FC = () => {
                 </div>
               </div>
               
-              <div className="p-2 space-y-1">
+              <div className="p-2 space-y-1 overflow-y-auto">
                 <Link href="/add-friend" onClick={() => setShowDropdown(false)} className="flex items-center gap-3 p-3 hover:bg-[#1f1f1f] rounded-xl transition-all text-[#e0e0e0]">
                   <UserPlus size={18} className="text-[#888888]" />
                   <span className="text-sm font-medium">{d.add}</span>

@@ -18,6 +18,7 @@ export interface IUserService {
   toggleBlockUser(uid: string, targetUid: string): Promise<void>;
   updateUserStatus(uid: string, status: User['status']): Promise<void>;
   sendRequest(uid: string, targetUser: User): Promise<void>;
+  reportUser(reportedUid: string, reporterUid: string, reason: string, reportType: string): Promise<void>;
 }
 
 export interface IChatService {
