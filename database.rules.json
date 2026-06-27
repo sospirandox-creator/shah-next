@@ -1,0 +1,104 @@
+{
+  "rules": {
+    "users": {
+      ".indexOn": ["jgId", "handle"],
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid == $uid",
+        "blocked": {
+          ".read": "auth != null && auth.uid == $uid",
+          ".write": "auth != null && auth.uid == $uid"
+        },
+        "contacts": {
+          ".read": "auth != null && auth.uid == $uid",
+          ".write": "auth != null && auth.uid == $uid"
+        }
+      }
+    },
+    "userGroups": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid"
+      }
+    },
+    "userBroadcasts": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid"
+      }
+    },
+    "notifications": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null",
+        "$notifId": {
+           ".validate": "newData.hasChildren(['type', 'title', 'message', 'timestamp'])"
+        }
+      }
+    },
+    "requests": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        "$senderUid": {
+          ".write": "auth != null && auth.uid != $uid && !root.child('users').child($uid).child('blocked').child($senderUid).exists() && !root.child('users').child($senderUid).child('blocked').child($uid).exists()"
+        }
+      }
+    },
+    "chats": {
+      "$roomId": {
+        ".read": "auth != null && $roomId.contains(auth.uid)",
+        ".write": "auth != null && $roomId.contains(auth.uid)",
+        "messages": {
+          ".indexOn": "timestamp",
+          "$messageId": {
+            ".write": "auth != null && !root.child('users').child($roomId.split('_')[0]).child('blocked').child($roomId.split('_')[1]).exists() && !root.child('users').child($roomId.split('_')[1]).child('blocked').child($roomId.split('_')[0]).exists()"
+          }
+        }
+      }
+    },
+    "chat-list": {
+       "$uid": {
+          ".read": "auth != null && auth.uid == $uid",
+          "$friendUid": {
+             ".write": "auth != null && (auth.uid == $uid || auth.uid == $friendUid)"
+          }
+       }
+    },
+    "groups": {
+      "$groupId": {
+        ".read": "auth != null && data.child('members').child(auth.uid).exists()",
+        ".write": "auth != null && (!data.exists() || data.child('admins').child(auth.uid).exists())",
+        "members": {
+           "$memberUid": {
+              ".write": "auth != null"
+           }
+        }
+      }
+    },
+    "groupMessages": {
+      "$groupId": {
+        ".read": "auth != null && root.child('groups').child($groupId).child('members').child(auth.uid).exists()",
+        ".write": "auth != null && root.child('groups').child($groupId).child('members').child(auth.uid).exists()",
+        ".indexOn": "timestamp"
+      }
+    },
+    "broadcasts": {
+      "$channelId": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.child('members').child(auth.uid).child('role').val() == 'admin')",
+        "members": {
+           "$memberUid": {
+              ".write": "auth != null"
+           }
+        }
+      }
+    },
+    "broadcastMessages": {
+      "$channelId": {
+        ".read": "auth != null && root.child('broadcasts').child($channelId).child('members').child(auth.uid).exists()",
+        ".write": "auth != null && root.child('broadcasts').child($channelId).child('members').child(auth.uid).child('role').val() == 'admin'",
+        ".indexOn": "timestamp"
+      }
+    }
+  }
+}
