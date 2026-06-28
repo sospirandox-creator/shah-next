@@ -26,9 +26,11 @@ import { useRouter, useParams } from 'next/navigation';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { User } from '@/domain/entities';
+import { useToast } from '@/hooks/useToast';
 
 export default function PublicProfilePage() {
   const { user, profile: myProfile } = useAuth();
+  const { success: showSuccess, error: showError } = useToast();
   const { jgid } = useParams();
   const [targetUser, setTargetUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,9 +79,10 @@ export default function PublicProfilePage() {
     if (!user || !targetUser) return;
     try {
       await services.user.sendRequest(user.uid, targetUser);
-      alert(`Sent friend request to ${targetUser.name}!`);
-    } catch (err) {
+      showSuccess(`Sent friend request to ${targetUser.name}!`);
+    } catch (err: any) {
       console.error('Failed to send request:', err);
+      showError(err.message || 'Unable to send friend request');
     }
   };
 

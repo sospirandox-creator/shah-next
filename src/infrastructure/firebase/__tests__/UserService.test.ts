@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { FirebaseUserService } from '../UserService';
 import { db } from '../config';
-import { ref, get } from 'firebase/database';
+import { ref, get, set } from 'firebase/database';
 
 vi.mock('../config', () => ({
   db: {}
@@ -10,6 +10,7 @@ vi.mock('../config', () => ({
 vi.mock('firebase/database', () => ({
   ref: vi.fn(),
   get: vi.fn(),
+  set: vi.fn(),
   query: vi.fn(),
   orderByChild: vi.fn(),
   equalTo: vi.fn()
@@ -42,5 +43,15 @@ describe('FirebaseUserService', () => {
 
     const result = await userService.getUserProfile('non-existent');
     expect(result).toBeNull();
+  });
+
+  it('should not send a duplicate friend request when one already exists', async () => {
+    const mockRef = { key: 'req-ref' };
+    (ref as any).mockReturnValue(mockRef);
+    (get as any).mockResolvedValue({ exists: () => true, val: () => ({}) });
+
+    await userService.sendRequest('123', { uid: '456', name: 'Jane', jgId: 'jg-jane-1234' } as any);
+
+    expect(set).not.toHaveBeenCalled();
   });
 });

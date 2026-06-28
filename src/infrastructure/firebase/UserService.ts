@@ -7,7 +7,8 @@ import {
   query, 
   orderByChild, 
   equalTo,
-  push
+  push,
+  serverTimestamp
 } from 'firebase/database';
 import { db } from './config';
 import { IUserService } from '../../domain/repositories/interfaces';
@@ -72,19 +73,37 @@ export class FirebaseUserService implements IUserService {
   }
 
   async sendRequest(uid: string, targetUser: User): Promise<void> {
+    const existingRequestSnap = await get(ref(db, `requests/${targetUser.uid}/${uid}`));
+    if (existingRequestSnap.exists()) {
+      throw new Error('Friend request already sent');
+    }
+
+    const existingContactSnap = await get(ref(db, `users/${uid}/contacts/${targetUser.uid}`));
+    if (existingContactSnap.exists()) {
+      throw new Error('You are already connected');
+    }
+
+    const pendingIncomingSnap = await get(ref(db, `requests/${uid}/${targetUser.uid}`));
+    if (pendingIncomingSnap.exists()) {
+      throw new Error('A friend request is already pending');
+    }
+
     const userRef = ref(db, `users/${uid}`);
     const userSnap = await get(userRef);
+    if (!userSnap.exists()) {
+      throw new Error('Unable to find your profile');
+    }
+
     const userData = userSnap.val() as User;
 
     await set(ref(db, `requests/${targetUser.uid}/${uid}`), {
-      uid: uid,
+      uid,
       senderName: userData.name,
       senderJgId: userData.jgId,
       senderPhotoURL: userData.photoURL || null,
-      timestamp: Date.now()
+      timestamp: serverTimestamp()
     });
 
-    // Add notification
     const notifRef = push(ref(db, `notifications/${targetUser.uid}`));
     await set(notifRef, {
       type: 'friend_request',

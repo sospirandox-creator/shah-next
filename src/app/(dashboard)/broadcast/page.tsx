@@ -69,16 +69,27 @@ export default function BroadcastListPage() {
     }
   };
 
-  const handleJoinChannel = () => {
+  const handleJoinChannel = async () => {
     const code = parseJoinValue(joinInput);
     if (!code) {
       setJoinError('Please enter a valid broadcast link or code.');
       return;
     }
+
+    if (!user) {
+      setJoinError('Please sign in before joining a channel.');
+      return;
+    }
+
     setJoinError('');
-    setShowJoinModal(false);
-    setJoinInput('');
-    router.push(`/broadcast/join/${encodeURIComponent(code)}?from=list`);
+    try {
+      const channelId = await services.broadcast.joinChannelByInviteCode(code, user.uid);
+      setShowJoinModal(false);
+      setJoinInput('');
+      router.push(`/broadcast/${channelId}`);
+    } catch (err: any) {
+      setJoinError(err.message || 'Unable to join this broadcast channel.');
+    }
   };
 
   const filtered = channels.filter(c => 

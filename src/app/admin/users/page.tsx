@@ -24,21 +24,25 @@ export default function AdminUsersPage() {
   useEffect(() => {
     if (!user) return;
 
+    let isMounted = true;
     const verifyAdmin = async () => {
       const isAdmin = await adminService.isAdmin(user.uid);
+      if (!isMounted) return;
+
       if (!isAdmin) {
         showError('Unauthorized access');
         router.push('/home');
+        return;
       }
+
+      setLoading(false);
     };
 
     verifyAdmin();
+    return () => {
+      isMounted = false;
+    };
   }, [user, router, showError]);
-
-  useEffect(() => {
-    // Fetch all users (this would need a service method to get all users)
-    setLoading(false);
-  }, []);
 
   const handleBanUser = async (userId: string) => {
     if (!banReason.trim()) {
